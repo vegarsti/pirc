@@ -3,6 +3,7 @@
 export interface AuthMessage {
   type: "auth";
   nick: string;
+  password?: string;
 }
 
 export interface ChatMessage {

@@ -5,6 +5,7 @@
 
 interface Env {
   CHAT_ROOM: DurableObjectNamespace;
+  PASSWORD?: string;
 }
 
 // ---- Worker entrypoint ----
@@ -28,7 +29,12 @@ export default {
       // Route to the single chat room Durable Object
       const id = env.CHAT_ROOM.idFromName("main");
       const room = env.CHAT_ROOM.get(id);
-      return room.fetch(request);
+      // Forward password config to the DO via header
+      const headers = new Headers(request.headers);
+      if (env.PASSWORD) {
+        headers.set("X-Room-Password", env.PASSWORD);
+      }
+      return room.fetch(new Request(request.url, { headers, body: request.body, method: request.method }));
     }
 
     return new Response("Not found", { status: 404 });
@@ -47,6 +53,7 @@ export class ChatRoom {
   private sessions: UserSession[] = [];
   private state: DurableObjectState;
   private sql: SqlStorage;
+  private password: string | null = null;
 
   constructor(state: DurableObjectState) {
     this.state = state;
@@ -66,6 +73,9 @@ export class ChatRoom {
   async fetch(request: Request): Promise<Response> {
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
+
+    // Pick up password from worker header (if configured)
+    this.password = request.headers.get("X-Room-Password") || null;
 
     this.state.acceptWebSocket(server);
 
@@ -90,6 +100,13 @@ export class ChatRoom {
     if (!session) {
       if (msg.type !== "auth" || !msg.nick) {
         this.send(ws, { type: "error", message: "Must authenticate first: send {type:'auth', nick:'yourname'}" });
+        return;
+      }
+
+      // Check password if server has one configured
+      if (this.password && msg.password !== this.password) {
+        this.send(ws, { type: "error", message: "Invalid password" });
+        ws.close(4001, "Invalid password");
         return;
       }
 

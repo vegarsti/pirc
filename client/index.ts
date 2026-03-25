@@ -15,22 +15,26 @@ import type { ClientMessage, ServerMessage } from "../shared/protocol.js";
 
 const DEFAULT_SERVER = "wss://pirc.vegard-stikbakke.workers.dev";
 
-function parseArgs(): { server: string; nick: string } {
+function parseArgs(): { server: string; nick: string; password?: string } {
   const args = process.argv.slice(2);
   let server = DEFAULT_SERVER;
   let nick = "";
+  let password: string | undefined;
 
   for (let i = 0; i < args.length; i++) {
     if ((args[i] === "--server" || args[i] === "-s") && args[i + 1]) {
       server = args[++i];
     } else if ((args[i] === "--nick" || args[i] === "-n") && args[i + 1]) {
       nick = args[++i];
+    } else if ((args[i] === "--password" || args[i] === "-p") && args[i + 1]) {
+      password = args[++i];
     } else if (args[i] === "--help" || args[i] === "-h") {
       console.log("Usage: pirc --nick <name> [--server <url>]");
       console.log("");
       console.log("Options:");
       console.log("  -n, --nick <name>    Your nickname (required)");
       console.log(`  -s, --server <url>   WebSocket server URL (default: ${DEFAULT_SERVER})`);
+      console.log("  -p, --password <pw>  Server password (if required)");
       console.log("  -h, --help           Show this help");
       process.exit(0);
     }
@@ -47,13 +51,13 @@ function parseArgs(): { server: string; nick: string } {
     server = server.replace(/\/$/, "") + "/ws";
   }
 
-  return { server, nick };
+  return { server, nick, password };
 }
 
 // ---- Main ----
 
 function main() {
-  const { server, nick } = parseArgs();
+  const { server, nick, password } = parseArgs();
   let currentNick = nick;
   let ws: WebSocket;
   let connected = false;
@@ -114,7 +118,7 @@ function main() {
 
     ws.on("open", () => {
       connected = true;
-      send({ type: "auth", nick: currentNick });
+      send({ type: "auth", nick: currentNick, ...(password && { password }) });
     });
 
     ws.on("message", (raw: WebSocket.Data) => {

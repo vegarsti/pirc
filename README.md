@@ -51,7 +51,15 @@ You'll need a [Cloudflare account](https://dash.cloudflare.com/sign-up) and [Wra
    name = "pirc-myteam"
    ```
 
-3. **Deploy:**
+3. **(Optional) Set a password** — clients will need it to connect:
+
+   ```bash
+   npx wrangler secret put PASSWORD
+   ```
+
+   Leave this step out for an open server.
+
+4. **Deploy:**
 
    ```bash
    npx wrangler deploy
@@ -59,10 +67,16 @@ You'll need a [Cloudflare account](https://dash.cloudflare.com/sign-up) and [Wra
 
    Wrangler will print your server URL, e.g. `https://pirc-myteam.yourname.workers.dev`.
 
-4. **Connect clients to your server:**
+5. **Connect clients to your server:**
 
    ```bash
    npx tsx client/index.ts --server wss://pirc-myteam.yourname.workers.dev --nick yourname
+   ```
+
+   If the server has a password:
+
+   ```bash
+   npx tsx client/index.ts --server wss://pirc-myteam.yourname.workers.dev --nick yourname --password secret123
    ```
 
 ## Architecture
