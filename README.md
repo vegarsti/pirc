@@ -4,17 +4,18 @@ Terminal chat for you and your coworkers. Server runs on Cloudflare Workers, cli
 
 ## Quick Start
 
+Connect to the default server:
+
 ```bash
-cd /Users/vegard/dev/irc-clone
+git clone https://github.com/vegarsti/pirc
+cd pirc
 npm install
-npx tsx client/index.ts --server wss://pirc.vegard-stikbakke.workers.dev --nick vegard
+npx tsx client/index.ts --nick yourname
 ```
 
 That's it — you're in the chat. Share the command with coworkers (they just change the `--nick`).
 
 ## Slash Commands
-
-Type these in the editor:
 
 | Command         | Description          |
 |-----------------|----------------------|
@@ -33,25 +34,38 @@ Type these in the editor:
 | `/`                | Show commands    |
 | `Ctrl+C`           | Exit             |
 
-## For Coworkers
+## Deploy Your Own Server
 
-Tell them to clone the repo and run:
+You'll need a [Cloudflare account](https://dash.cloudflare.com/sign-up) and [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/install-and-update/).
 
-```bash
-git clone <your-repo-url>
-cd irc-clone
-npm install
-npx tsx client/index.ts --server wss://pirc.vegard-stikbakke.workers.dev --nick theirname
-```
+1. **Install dependencies:**
 
-## Server
+   ```bash
+   cd server
+   npm install
+   ```
 
-The server is already deployed at `https://pirc.vegard-stikbakke.workers.dev`. To redeploy after changes:
+2. **Edit `server/wrangler.toml`** — change the `name` to something unique:
 
-```bash
-cd server
-npm install
-npx wrangler deploy
-```
+   ```toml
+   name = "pirc-myteam"
+   ```
 
-Messages are in-memory only — they disappear when everyone disconnects.
+3. **Deploy:**
+
+   ```bash
+   npx wrangler deploy
+   ```
+
+   Wrangler will print your server URL, e.g. `https://pirc-myteam.yourname.workers.dev`.
+
+4. **Connect clients to your server:**
+
+   ```bash
+   npx tsx client/index.ts --server wss://pirc-myteam.yourname.workers.dev --nick yourname
+   ```
+
+## Architecture
+
+- **Server:** Cloudflare Worker + Durable Object with SQLite storage. Messages are persisted — the last 100 are sent to clients on connect.
+- **Client:** Node.js terminal UI over WebSocket.
